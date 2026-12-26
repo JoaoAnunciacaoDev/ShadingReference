@@ -113,6 +113,10 @@ export function initPanel(stateStore, sceneController) {
   const colorStepsInput = document.getElementById('color-steps');
   const stepsControlWrap = document.getElementById('steps-control');
 
+  const pixelArtInput = document.getElementById('pixel-art');
+  const pixelSizeInput = document.getElementById('pixel-size');
+  const pixelSizeControlWrap = document.getElementById('pixel-size-control');
+
   const colorObjectInput = document.getElementById('color-object');
   const colorLightInput = document.getElementById('color-light');
   const colorAmbientInput = document.getElementById('color-ambient');
@@ -134,6 +138,7 @@ export function initPanel(stateStore, sceneController) {
   const valLightAzimuth = document.getElementById('val-light-azimuth');
   const valLightElevation = document.getElementById('val-light-elevation');
   const valColorSteps = document.getElementById('val-color-steps');
+  const valPixelSize = document.getElementById('val-pixel-size');
 
   let currentLang = localStorage.getItem('sr_lang') === 'en' ? 'en' : 'pt';
   let isShiftHeld = false;
@@ -205,6 +210,11 @@ export function initPanel(stateStore, sceneController) {
     colorStepsInput.value = state.colorSteps;
     valColorSteps.textContent = String(state.colorSteps);
     stepsControlWrap.classList.toggle('disabled', state.smoothShading);
+
+    pixelArtInput.checked = state.pixelArt;
+    pixelSizeInput.value = state.pixelSize;
+    valPixelSize.textContent = `${state.pixelSize}px`;
+    pixelSizeControlWrap.classList.toggle('disabled', !state.pixelArt);
 
     pickerObjectWrap.classList.toggle('hidden', state.colorMode === 'grayscale');
     pickerLightWrap.classList.toggle('hidden', state.colorMode !== 'color');
@@ -291,6 +301,12 @@ export function initPanel(stateStore, sceneController) {
   });
   colorStepsInput.addEventListener('input', (e) => {
     stateStore.update({ colorSteps: parseInt(e.target.value, 10) });
+  });
+  pixelArtInput.addEventListener('change', (e) => {
+    stateStore.update({ pixelArt: e.target.checked });
+  });
+  pixelSizeInput.addEventListener('input', (e) => {
+    stateStore.update({ pixelSize: parseInt(e.target.value, 10) });
   });
 
   colorObjectInput.addEventListener('input', (e) => {

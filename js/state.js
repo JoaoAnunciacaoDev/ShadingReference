@@ -8,6 +8,8 @@ export const DEFAULT_STATE = Object.freeze({
   colorMode: 'grayscale', // 'grayscale' | 'monochrome' | 'color'
   smoothShading: true,
   colorSteps: 4,
+  pixelArt: false,
+  pixelSize: 6,
   objectColor: '#6b8fd4',
   lightColor: '#fff3d6',
   ambientColor: '#5c7fb8',

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shading-reference-v4';
+const CACHE_NAME = 'shading-reference-v5';
 
 const CORE_ASSETS = [
   './',

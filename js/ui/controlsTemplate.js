@@ -116,6 +116,22 @@ export function renderControlsTab() {
           <input id="color-steps" type="range" min="2" max="10" step="1" value="4" />
         </div>
 
+        <div class="toggle-row">
+          <label for="pixel-art" data-i18n="colors.pixelArt">Filtro Pixel Art</label>
+          <label class="switch">
+            <input id="pixel-art" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row" id="pixel-size-control">
+          <div class="control-label">
+            <label for="pixel-size" data-i18n="colors.pixelSize">Tamanho do pixel</label>
+            <span class="value-badge" id="val-pixel-size">6px</span>
+          </div>
+          <input id="pixel-size" type="range" min="2" max="12" step="1" value="6" />
+        </div>
+
         <div class="color-pickers">
           <div class="color-item hidden" id="picker-object-wrap">
             <label for="color-object" data-i18n="colors.objectColor">Cor do objeto</label>

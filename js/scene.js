@@ -135,6 +135,33 @@ export function createSceneController(container, stateStore) {
   scene.add(gizmoGroup);
   scene.add(rayLine);
 
+  // Low-res offscreen render target + fullscreen blit for crisp, non-antialiased Pixel Art mode
+  const pixelTarget = new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    type: THREE.HalfFloatType,
+    generateMipmaps: false,
+  });
+  const blitScene = new THREE.Scene();
+  const blitCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const blitMat = new THREE.MeshBasicMaterial({
+    map: pixelTarget.texture,
+    depthTest: false,
+    depthWrite: false,
+  });
+  blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), blitMat));
+
+  function updatePixelTargetSize() {
+    const w = Math.max(1, container.clientWidth);
+    const h = Math.max(1, container.clientHeight);
+    const px = Math.max(2, stateStore.value.pixelSize);
+    const rw = Math.max(1, Math.floor(w / px));
+    const rh = Math.max(1, Math.floor(h / px));
+    if (pixelTarget.width !== rw || pixelTarget.height !== rh) {
+      pixelTarget.setSize(rw, rh);
+    }
+  }
+
   // Ground Plane
   const groundMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(stateStore.value.bgColor).offsetHSL(0, 0, 0.08),
@@ -238,10 +265,13 @@ export function createSceneController(container, stateStore) {
     groundColor.setHSL(hsl.h, hsl.s, hsl.l < 0.5 ? Math.min(1, hsl.l + 0.09) : Math.max(0, hsl.l - 0.08));
     groundMat.color.copy(groundColor);
 
-    // Visibility toggles
+    // Visibility toggles & pixel art target size
     groundMesh.visible = state.showGround;
     gizmoGroup.visible = state.showLightGizmo;
     rayLine.visible = state.showLightGizmo;
+    if (state.pixelArt) {
+      updatePixelTargetSize();
+    }
     needsRender = true;
   }
 
@@ -319,6 +349,9 @@ export function createSceneController(container, stateStore) {
     camera.fov = aspect < 0.85 ? Math.min(58, 42 / Math.max(0.72, aspect)) : 42;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    if (stateStore.value.pixelArt) {
+      updatePixelTargetSize();
+    }
     needsRender = true;
   }
   updateCameraFraming();
@@ -331,7 +364,14 @@ export function createSceneController(container, stateStore) {
     if (needsRender) {
       needsRender = false;
       ringMesh.lookAt(camera.position);
-      renderer.render(scene, camera);
+      if (stateStore.value.pixelArt) {
+        renderer.setRenderTarget(pixelTarget);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        renderer.render(blitScene, blitCamera);
+      } else {
+        renderer.render(scene, camera);
+      }
     }
   }
   animate();
