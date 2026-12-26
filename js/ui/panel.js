@@ -4,7 +4,13 @@ import { renderHelpTab } from './helpTemplate.js';
 
 function renderPanelShell() {
   return `
-    <div class="sheet-handle" aria-hidden="true"><span></span></div>
+    <button
+      id="sheet-handle"
+      class="sheet-handle"
+      type="button"
+      data-i18n-aria="ui.hidePanel"
+      aria-label="Ocultar painel"
+    ><span aria-hidden="true"></span></button>
     <header class="panel-header">
       <div class="tabs" role="tablist">
         <button
@@ -87,6 +93,8 @@ export function initPanel(stateStore, sceneController) {
   panel.innerHTML = renderPanelShell();
   mobileBar.innerHTML = renderMobileBar();
 
+  const sheetHandle = document.getElementById('sheet-handle');
+  const panelHeader = panel.querySelector('.panel-header');
   const panelCloseBtn = document.getElementById('panel-close-btn');
   const mobModeBtn = document.getElementById('mob-mode-btn');
   const mobModeLabel = document.getElementById('mob-mode-label');
@@ -260,6 +268,109 @@ export function initPanel(stateStore, sceneController) {
   panelOpenBtn.addEventListener('click', () => togglePanel(false));
   mobControlsBtn.addEventListener('click', () => togglePanel(false));
 
+  // Mobile bottom-sheet: swipe down on handle/header or tap handle to close
+  let sheetDrag = null;
+
+  function onSheetPointerDown(e) {
+    if (!isMobileViewport() || panel.classList.contains('collapsed')) return;
+    if (e.currentTarget === panelHeader && e.target.closest('button')) return;
+
+    sheetDrag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: performance.now(),
+      fromHandle: e.currentTarget === sheetHandle,
+      dy: 0,
+      dx: 0,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panel.style.transition = 'none';
+  }
+
+  function onSheetPointerMove(e) {
+    if (!sheetDrag || e.pointerId !== sheetDrag.pointerId) return;
+    sheetDrag.dx = e.clientX - sheetDrag.startX;
+    sheetDrag.dy = Math.max(0, e.clientY - sheetDrag.startY);
+    panel.style.transform = `translateY(${sheetDrag.dy}px)`;
+  }
+
+  function onSheetPointerEnd(e) {
+    if (!sheetDrag || e.pointerId !== sheetDrag.pointerId) return;
+    const drag = sheetDrag;
+    sheetDrag = null;
+
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    panel.style.transition = '';
+    panel.style.transform = '';
+
+    if (e.type === 'pointercancel') return;
+
+    const elapsed = Math.max(1, performance.now() - drag.startTime);
+    const velocity = drag.dy / elapsed;
+    const isHandleTap =
+      drag.fromHandle && drag.dy < 10 && Math.abs(drag.dx) < 10;
+    const shouldClose =
+      isHandleTap || drag.dy > 60 || (drag.dy > 25 && velocity > 0.35);
+
+    if (shouldClose) {
+      togglePanel(true);
+    }
+  }
+
+  sheetHandle.addEventListener('click', (e) => {
+    if (e.detail === 0) togglePanel(true);
+  });
+
+  [sheetHandle, panelHeader].forEach((el) => {
+    el.addEventListener('pointerdown', onSheetPointerDown);
+    el.addEventListener('pointermove', onSheetPointerMove);
+    el.addEventListener('pointerup', onSheetPointerEnd);
+    el.addEventListener('pointercancel', onSheetPointerEnd);
+  });
+
+  // Tap outside on 3D viewport (without dragging) dismisses the mobile sheet
+  let viewportTap = null;
+  let activeViewportPointers = 0;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    activeViewportPointers += 1;
+    if (
+      activeViewportPointers === 1 &&
+      isMobileViewport() &&
+      !panel.classList.contains('collapsed')
+    ) {
+      viewportTap = {
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        time: performance.now(),
+      };
+    } else {
+      viewportTap = null;
+    }
+  });
+
+  viewport.addEventListener('pointerup', (e) => {
+    activeViewportPointers = Math.max(0, activeViewportPointers - 1);
+    if (!viewportTap || e.pointerId !== viewportTap.pointerId) return;
+    const dist = Math.hypot(e.clientX - viewportTap.x, e.clientY - viewportTap.y);
+    const elapsed = performance.now() - viewportTap.time;
+    viewportTap = null;
+
+    if (dist < 8 && elapsed < 350 && !panel.classList.contains('collapsed')) {
+      togglePanel(true);
+    }
+  });
+
+  viewport.addEventListener('pointercancel', () => {
+    activeViewportPointers = Math.max(0, activeViewportPointers - 1);
+    viewportTap = null;
+  });
+
   mobModeBtn.addEventListener('click', () => {
     const next = stateStore.value.interactionMode === 'camera' ? 'light' : 'camera';
     stateStore.update({ interactionMode: next });
@@ -367,6 +478,8 @@ export function initPanel(stateStore, sceneController) {
       sceneController.resetCamera();
     } else if (lower === 'h') {
       togglePanel();
+    } else if (e.key === 'Escape' && !panel.classList.contains('collapsed')) {
+      togglePanel(true);
     } else if (lower === 'l') {
       const next = stateStore.value.interactionMode === 'camera' ? 'light' : 'camera';
       stateStore.update({ interactionMode: next });
