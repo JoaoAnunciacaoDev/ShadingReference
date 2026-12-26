@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="3D lighting, shadow, and value study reference tool for artists." />
+  <meta name="theme-color" content="#181a1f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shading Ref" />
+  <title>Shading Reference</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport" aria-label="3D Canvas"></div>
+
+  <div class="hud-top-left">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-title">Shading Reference</span>
+    </div>
+    <div class="mode-pill" id="mode-indicator" data-i18n="hud.modeCamera">Modo: Câmera</div>
+  </div>
+
+  <button
+    id="panel-open-btn"
+    class="fab-btn hidden"
+    type="button"
+    data-i18n-aria="ui.openPanel"
+    aria-label="Abrir painel"
+    title="H"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" y1="6" x2="20" y2="6"></line>
+      <line x1="4" y1="12" x2="20" y2="12"></line>
+      <line x1="4" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+
+  <nav id="mobile-bar" class="mobile-bar" aria-label="Quick actions"></nav>
+  <aside id="control-panel" class="panel" aria-label="Controls"></aside>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
